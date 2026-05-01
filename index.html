@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EventHub | Midnight Edition</title>
+
+    <!-- External Resources -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --primary: #818cf8; /* Lighter indigo for contrast against dark */
+        --primary-hover: #6366f1;
+        --bg-main: #0f172a; /* Deep Navy/Slate */
+        --bg-card: #1e293b; /* Lighter Slate */
+        --text-header: #f8fafc;
+        --text-body: #94a3b8;
+        --border: #334155;
+      }
+
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: var(--bg-main);
+        color: var(--text-body);
+        margin: 0;
+      }
+
+      /* Navigation Styling */
+      nav {
+        backdrop-filter: blur(16px);
+        background-color: rgba(15, 23, 42, 0.8);
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .nav-btn {
+        padding: 0.5rem 1.25rem;
+        margin-left: 0.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        color: var(--text-body);
+      }
+
+      .nav-btn:hover {
+        background: var(--bg-card);
+        color: var(--primary);
+      }
+
+      /* Event Cards */
+      .event-card {
+        border-radius: 16px;
+        overflow: hidden;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        background: var(--bg-card);
+      }
+
+      .event-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+        border-color: var(--primary);
+      }
+
+      .event-card img {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+        filter: brightness(0.8); /* Darker images to fit theme */
+        border-bottom: 1px solid var(--border);
+      }
+
+      .event-card-content {
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+      }
+
+      .event-card h3 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+        color: var(--text-header);
+      }
+
+      .event-card p {
+        color: var(--text-body);
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin-bottom: 1.5rem;
+        flex-grow: 1;
+      }
+
+      .btn-join {
+        background: var(--primary);
+        color: #0f172a; /* Dark text on light button */
+        padding: 0.75rem;
+        border-radius: 10px;
+        font-weight: 700;
+        width: 100%;
+        transition: all 0.2s;
+        text-align: center;
+      }
+
+      .btn-join:hover {
+        background: #fff;
+        box-shadow: 0 0 15px rgba(129, 140, 248, 0.4);
+      }
+
+      /* Admin Table */
+      .admin-panel {
+        display: none;
+        animation: fadeIn 0.3s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .btn-create {
+        background: var(--bg-card);
+        color: var(--text-header);
+        border: 1px solid var(--border);
+        padding: 0.75rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 600;
+        margin-bottom: 2rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s;
+      }
+
+      .btn-create:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+
+      .admin-table-container {
+        background: var(--bg-card);
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th {
+        background: rgba(15, 23, 42, 0.5);
+        color: var(--primary);
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.1em;
+      }
+
+      th,
+      td {
+        padding: 1.25rem;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+      }
+
+      td {
+        color: var(--text-header);
+      }
+
+      .btn-delete {
+        color: #f87171;
+        background: rgba(248, 113, 113, 0.1);
+        padding: 8px 12px;
+        border-radius: 6px;
+        transition: all 0.2s;
+      }
+
+      .btn-delete:hover {
+        background: rgba(248, 113, 113, 0.2);
+        color: #ef4444;
+      }
+
+      /* Modal UI */
+      .modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.85);
+        backdrop-filter: blur(10px);
+        z-index: 100;
+      }
+
+      .modal-content {
+        background: var(--bg-card);
+        width: 95%;
+        max-width: 500px;
+        border-radius: 20px;
+        padding: 2.5rem;
+        border: 1px solid var(--border);
+        position: relative;
+        box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+      }
+
+      .modal h3 {
+        font-size: 1.75rem;
+        font-weight: 800;
+        margin-bottom: 1.5rem;
+        color: var(--text-header);
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        padding: 0.875rem;
+        margin-bottom: 1.25rem;
+        border: 2px solid var(--border);
+        background: var(--bg-main);
+        color: var(--text-header);
+        border-radius: 10px;
+        transition: all 0.2s;
+      }
+
+      input:focus,
+      textarea:focus {
+        border-color: var(--primary);
+        outline: none;
+        box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.1);
+      }
+
+      .btn-submit {
+        background: var(--primary);
+        color: #0f172a;
+        width: 100%;
+        padding: 1rem;
+        border-radius: 10px;
+        font-weight: 700;
+        margin-top: 1rem;
+      }
+
+      .btn-close {
+        display: block;
+        width: 100%;
+        text-align: center;
+        margin-top: 1.25rem;
+        color: var(--text-body);
+        font-size: 0.9rem;
+        cursor: pointer;
+      }
+
+      /* Form Label Helper */
+      label {
+        color: var(--text-body) !important;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+
+  <body>
+    <nav class="p-4 px-8 flex justify-between items-center">
+      <div class="flex items-center gap-2">
+        <div class="bg-indigo-500 p-2 rounded-lg">
+          <i class="fas fa-calendar-alt text-slate-900"></i>
+        </div>
+        <h1 class="font-bold text-2xl tracking-tight text-white">EventHub</h1>
+      </div>
+      <div class="flex items-center">
+        <button class="nav-btn" onclick="toggleView('user')">User</button>
+        <button class="nav-btn" onclick="toggleView('admin')">Admin</button>
+      </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto p-6 md:p-10">
+      <!-- USER VIEW -->
+      <section id="user-view">
+        <div class="flex justify-between items-center mb-8">
+          <h2 class="text-3xl font-extrabold text-white">Upcoming Events</h2>
+          <span class="text-slate-500 font-medium"></span>
+        </div>
+        <div
+          id="events-grid"
+          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+        >
+          <!-- Event Cards Injected Here -->
+        </div>
+      </section>
+
+      <!-- ADMIN VIEW -->
+      <section id="admin-view" class="admin-panel">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-3xl font-extrabold text-white">Console</h2>
+          <button class="btn-create" onclick="openModal()">
+            <i class="fas fa-plus"></i> Create Event
+          </button>
+        </div>
+        <div class="admin-table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Event Title</th>
+                <th>Scheduled Date</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body">
+              <!-- Table Rows Injected Here -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- MODAL -->
+    <div id="modal" class="modal flex justify-center items-center">
+      <div class="modal-content">
+        <h3>New Event</h3>
+        <form id="form">
+          <label class="block text-sm mb-1">Event Title</label>
+          <input id="title" placeholder="Event name" required />
+
+          <label class="block text-sm mb-1">Event Date</label>
+          <input id="date" type="date" required />
+
+          <label class="block text-sm mb-1">Image URL or File</label>
+          <input
+            id="image"
+            type="file"
+            class="text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-slate-700 file:text-slate-200"
+          />
+
+          <label class="block text-sm mb-1">Description</label>
+          <textarea
+            id="description"
+            rows="3"
+            placeholder="Briefly describe the event..."
+          ></textarea>
+
+          <button type="submit" class="btn-submit">Publish Event</button>
+        </form>
+        <button class="btn-close" onclick="closeModal()">
+          Discard Changes
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const BASE_URL = 'https://eventmanagementapi-4g05.onrender.com';
+      const API_URL = `${BASE_URL}/api/events`;
+
+      function toggleView(view) {
+        document.getElementById('user-view').style.display =
+          view === 'user' ? 'block' : 'none';
+        document.getElementById('admin-view').style.display =
+          view === 'admin' ? 'block' : 'none';
+        fetchEvents();
+      }
+
+      function openModal() {
+        document.getElementById('modal').style.display = 'flex';
+      }
+      function closeModal() {
+        document.getElementById('modal').style.display = 'none';
+      }
+
+      async function fetchEvents() {
+        try {
+          const res = await fetch(API_URL);
+          const events = await res.json();
+          renderUser(events);
+          renderAdmin(events);
+        } catch (e) {
+          console.log(e);
+        }
+      }
+
+      function renderUser(events) {
+        const grid = document.getElementById('events-grid');
+        grid.innerHTML = events
+          .map(
+            (e) => `
+    <div class="event-card">
+      <img src="${BASE_URL}${e.imagePath || '/uploads/default.jpg'}" 
+           onerror="this.src='https://images.unsplash.com/photo-1514525253344-f81f3f77ed96?auto=format&fit=crop&q=80&w=600'">
+      <div class="event-card-content">
+        <h3>${e.title}</h3>
+        <p>${e.description || 'No description provided for this event.'}</p>
+        <button class="btn-join" onclick="joinEvent('${
+          e.id
+        }')">Join Event</button>
+      </div>
+    </div>
+  `
+          )
+          .join('');
+      }
+
+      function renderAdmin(events) {
+        const tbody = document.getElementById('admin-table-body');
+        tbody.innerHTML = events
+          .map(
+            (e) => `
+    <tr>
+      <td class="font-semibold text-white">${e.title}</td>
+      <td class="text-slate-400">${new Date(e.date).toLocaleDateString()}</td>
+      <td class="text-right"><button class="btn-delete" onclick="deleteEvent('${
+        e.id
+      }')"><i class="fas fa-trash-alt"></i></button></td>
+    </tr>
+  `
+          )
+          .join('');
+      }
+
+      document.getElementById('form').onsubmit = async (e) => {
+        e.preventDefault();
+        const formData = new FormData();
+        formData.append('title', title.value);
+        formData.append('date', date.value);
+        formData.append('description', description.value);
+        if (image.files[0]) formData.append('eventImage', image.files[0]);
+
+        await fetch(API_URL, { method: 'POST', body: formData });
+        closeModal();
+        fetchEvents();
+      };
+
+      async function deleteEvent(id) {
+        if (confirm('Confirm deletion?')) {
+          await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+          fetchEvents();
+        }
+      }
+
+      async function joinEvent(id) {
+        const name = prompt('Enter your name to join:');
+        if (!name) return;
+
+        const res = await fetch(`${API_URL}/${id}/join`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userName: name }),
+        });
+
+        const data = await res.json();
+        alert(data.message);
+      }
+
+      fetchEvents();
+    </script>
+  </body>
+</html>
